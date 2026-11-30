@@ -387,10 +387,15 @@ function drawWolf(ctx, c, cam, t) {
   ctx.moveTo(16, 4);
   ctx.lineTo(16 - run, 12);
   ctx.stroke();
-  // Eyes glow red in the dark.
+  // Eyes glow red in the dark — big enough to read at 300 px, with a halo
+  // so the threat is visible before it reaches the firelight.
+  ctx.fillStyle = 'rgba(255,90,60,0.35)';
+  ctx.beginPath();
+  ctx.arc(23, -14, 9, 0, Math.PI * 2);
+  ctx.fill();
   ctx.fillStyle = '#ff5a3c';
   ctx.beginPath();
-  ctx.arc(23, -14, 2.6, 0, Math.PI * 2);
+  ctx.arc(23, -14, 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
   drawHpBar(ctx, c, x, y);
@@ -697,26 +702,30 @@ function drawHud(ctx, game, ui) {
     text(ctx, `${i + 1}`, x + 7, y0 + 10, 10, '#c9c9a8');
   });
 
-  // Context prompt.
-  const node = p.gatherTarget;
-  let prompt = '';
-  if (node && node.hitsLeft > 0) prompt = `Hold E — gather ${NODES[node.kind].name}`;
-  else if (game.campfire && nearFire(game)) prompt = 'Near the fire — press Q to craft & cook';
-  else prompt = 'WASD move • E gather / attack • Q craft • B build • F eat • P pause';
-  outlineText(ctx, prompt, VIEW_W / 2, VIEW_H - 80, 14, '#ffffff', 'center');
+  // Context prompt + toasts only while playing: on the win / game-over
+  // screens they would overlap the end text.
+  if (game.screen === 'play' || game.screen === 'pause') {
+    // Context prompt.
+    const node = p.gatherTarget;
+    let prompt = '';
+    if (node && node.hitsLeft > 0) prompt = `Hold E — gather ${NODES[node.kind].name}`;
+    else if (game.campfire && nearFire(game)) prompt = 'Near the fire — press Q to craft & cook';
+    else prompt = 'WASD move • E gather / attack • Q craft • B build • F eat • P pause';
+    outlineText(ctx, prompt, VIEW_W / 2, VIEW_H - 80, 14, '#ffffff', 'center');
 
-  // Toasts, stacked upward from the prompt line, newest at the bottom.
-  const toasts = game.messages.slice(-3);
-  toasts.forEach((m, i) => {
-    const age = t - m.t;
-    const alpha = age > 4 ? Math.max(0, 1 - (age - 4)) : 1;
-    if (alpha <= 0) return;
-    ctx.globalAlpha = alpha;
-    const color = m.kind === 'good' ? '#9fdc9f' : m.kind === 'warn' ? '#ffb03c' : '#ffffff';
-    const y = VIEW_H - 112 - (toasts.length - 1 - i) * 22;
-    outlineText(ctx, m.text, VIEW_W / 2, y, 13, color, 'center');
-    ctx.globalAlpha = 1;
-  });
+    // Toasts, stacked upward from the prompt line, newest at the bottom.
+    const toasts = game.messages.slice(-3);
+    toasts.forEach((m, i) => {
+      const age = t - m.t;
+      const alpha = age > 4 ? Math.max(0, 1 - (age - 4)) : 1;
+      if (alpha <= 0) return;
+      ctx.globalAlpha = alpha;
+      const color = m.kind === 'good' ? '#9fdc9f' : m.kind === 'warn' ? '#ffb03c' : '#ffffff';
+      const y = VIEW_H - 112 - (toasts.length - 1 - i) * 22;
+      outlineText(ctx, m.text, VIEW_W / 2, y, 13, color, 'center');
+      ctx.globalAlpha = 1;
+    });
+  }
 }
 
 function nearFire(game) {

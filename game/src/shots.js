@@ -203,11 +203,15 @@ export function stageShot(name, game) {
         p.y = fire.y + 120;
       }
     }
-    // A boar must be visible in the frame, not merely near the player.
+    // A boar must be visible in the frame, not merely near the player:
+    // below-right of Wren, clear of the contracts panel (top-right) and the
+    // inventory bar (bottom). (The camera freeze moved the frame since the
+    // first staging, when the boar sat at the right edge.)
     const boarInFrame = game.creatures.some((c) => c.kind === 'thornboar' && !c.dead
-      && Math.abs(c.x - p.x) < 600 && Math.abs(c.y - p.y) < 330);
+      && Math.abs(c.x - p.x) < 600 && Math.abs(c.y - p.y) < 330
+      && !(c.x - p.x > 400 && c.y - p.y < -120));
     if (!boarInFrame) {
-      game.creatures.push(makeBoarNear(game, p.x + 420, p.y - 160));
+      game.creatures.push(makeBoarNear(game, p.x + 380, p.y + 160));
     }
     return { screen: SCREEN_PLAY, summary: gameSummary(game) };
   }
@@ -223,8 +227,25 @@ export function stageShot(name, game) {
       p.x = fire.x;
       p.y = fire.y + 130;
     }
-    const hasWolf = game.creatures.some((c) => c.kind === 'ashwolf' && !c.dead && Math.hypot(c.x - p.x, c.y - p.y) < 460);
-    if (!hasWolf) game.creatures.push(makeWolfNear(game, p.x + 380, p.y - 120));
+    // An Ashwolf must be IN the firelight, not a dark smudge at the frame
+    // edge: pull the nearest live wolf to ~275 px from Wren (inside the
+    // Blaze glow, eyes readable), or stage one there if none is near.
+    let wolf = null;
+    let bestD = Infinity;
+    for (const c of game.creatures) {
+      if (c.kind !== 'ashwolf' || c.dead) continue;
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      if (d < bestD) { bestD = d; wolf = c; }
+    }
+    if (!wolf || bestD > 460) {
+      game.creatures.push(makeWolfNear(game, p.x + 260, p.y - 90));
+    } else {
+      wolf.x = p.x + 260;
+      wolf.y = p.y - 90;
+      wolf.state = 'chase';
+      wolf.lastKnownX = p.x;
+      wolf.lastKnownY = p.y;
+    }
     return { screen: SCREEN_PLAY, summary: gameSummary(game) };
   }
   // end: play the whole three days.

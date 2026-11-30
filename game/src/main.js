@@ -42,6 +42,12 @@ if (shotName) {
   const staged = stageShot(shotName, game);
   stagedScreen = staged.screen;
   game.screen = stagedScreen === SCREEN_TITLE ? 'title' : stagedScreen === SCREEN_WIN ? 'win' : stagedScreen === SCREEN_OVER ? 'over' : 'play';
+  // Freeze the player mid-stride: the autopilot leaves a residual velocity,
+  // and the camera's look-ahead would drift the frame for ~2 s after load,
+  // moving the staged subject out of the composed shot.
+  game.player.vx = 0;
+  game.player.vy = 0;
+  game.player.moving = false;
   resetParticles(fx, seed);
   cam.focusX = game.player.x;
   cam.focusY = game.player.y;
